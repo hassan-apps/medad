@@ -90,6 +90,9 @@
           <button onclick="openAddIssueModal()" class="bg-slate-900 hover:bg-slate-800 text-white px-4 py-2 rounded-xl text-sm font-bold shadow-sm transition">
             + إضافة إصدار جديد
           </button>
+          <button onclick="openManageVolumesModal()" class="bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 px-3.5 py-2 rounded-xl text-sm font-bold transition">
+            حذف مجلد
+          </button>
         </div>
       </div>
 
@@ -146,6 +149,21 @@
     <div class="flex justify-end gap-2">
       <button onclick="closeModal('volumeModal')" class="px-4 py-2 rounded-xl bg-slate-100 text-sm font-bold">إلغاء</button>
       <button onclick="saveVolume()" class="px-4 py-2 rounded-xl bg-emerald-700 text-white text-sm font-bold">حفظ المجلد</button>
+    </div>
+  </div>
+</div>
+
+<!-- نافذة إدارة وحذف المجلدات -->
+<div id="manageVolumesModal" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+  <div class="bg-white rounded-2xl max-w-md w-full p-6 space-y-4">
+    <div class="flex justify-between items-center border-b pb-2">
+      <h3 class="text-lg font-extrabold text-red-800">حذف مجلد</h3>
+      <button onclick="closeModal('manageVolumesModal')" class="text-slate-400 hover:text-slate-700 font-bold">✕</button>
+    </div>
+    <p class="text-xs text-slate-600">اختر المجلد المراد مسحه. سيتم طلب تأكيد نهائي قبل الحذف.</p>
+    <div id="volumesListContainer" class="space-y-2 max-h-64 overflow-y-auto"></div>
+    <div class="flex justify-end pt-2">
+      <button onclick="closeModal('manageVolumesModal')" class="px-4 py-2 rounded-xl bg-slate-100 text-sm font-bold">إغلاق</button>
     </div>
   </div>
 </div>
@@ -303,7 +321,7 @@
 
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-  import { getFirestore, collection, doc, addDoc, updateDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+  import { getFirestore, collection, doc, addDoc, updateDoc, deleteDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
   const firebaseConfig = {
     apiKey: "AIzaSyALUWLIHL7cSYHTDquNhrFqsTLS3QcqaUg",
@@ -361,11 +379,13 @@
     onSnapshot(collection(db, "volumes"), (snap) => {
       volumes = snap.docs.map(d => ({ id: d.id, ...d.data() }));
       updateVolumeDropdowns();
+      renderVolumesList();
       renderTable();
     });
 
     onSnapshot(collection(db, "issues"), (snap) => {
       issues = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      renderVolumesList();
       renderTable();
       if (selectedIssueId) renderDetailsModal();
     });
@@ -395,6 +415,62 @@
     await addDoc(collection(db, "volumes"), { name, createdBy: currentUser.name, createdAt: new Date().toISOString() });
     document.getElementById('newVolumeName').value = '';
     closeModal('volumeModal');
+  };
+
+  window.openManageVolumesModal = () => {
+    renderVolumesList();
+    openModal('manageVolumesModal');
+  };
+
+  function renderVolumesList() {
+    const container = document.getElementById('volumesListContainer');
+    if (!container) return;
+    if (volumes.length === 0) {
+      container.innerHTML = '<p class="text-center text-xs text-slate-400 py-4">لا توجد مجلدات مضافة حالياً.</p>';
+      return;
+    }
+    container.innerHTML = volumes.map(v => {
+      const count = issues.filter(i => i.volumeId === v.id).length;
+      return `
+        <div class="flex items-center justify-between p-3 bg-slate-50 rounded-xl border border-slate-200">
+          <div>
+            <p class="font-bold text-sm text-slate-800">${v.name}</p>
+            <p class="text-[11px] text-slate-500">الإصدارات المرتبطة: ${count}</p>
+          </div>
+          <button onclick="deleteVolume('${v.id}')" class="px-3 py-1.5 bg-red-600 hover:bg-red-700 text-white rounded-lg text-xs font-bold transition">
+            مسح المجلد
+          </button>
+        </div>`;
+    }).join('');
+  }
+
+  window.deleteVolume = async (volId) => {
+    if (currentUser.role !== 'admin') return;
+    const vol = volumes.find(v => v.id === volId);
+    if (!vol) return;
+    const relatedIssues = issues.filter(i => i.volumeId === volId);
+
+    const msg = relatedIssues.length > 0
+      ? `تحذير: المجلد "${vol.name}" يحتوي على (${relatedIssues.length}) إصدار.\nهل تريد بالتأكيد مسح المجلد وجميع إصداراته نهائياً؟`
+      : `تأكيد: هل تريد بالتأكيد مسح المجلد "${vol.name}"؟`;
+
+    if (!confirm(msg)) return;
+
+    for (const iss of relatedIssues) {
+      await deleteDoc(doc(db, "issues", iss.id));
+    }
+    await deleteDoc(doc(db, "volumes", volId));
+  };
+
+  window.deleteIssue = async (issueId) => {
+    if (currentUser.role !== 'admin') return;
+    const iss = issues.find(i => i.id === issueId);
+    if (!iss) return;
+
+    const confirmed = confirm(`تأكيد المسح: هل تريد بالتأكيد مسح "${iss.number}: ${iss.title}" وسجله بالكامل؟\nلا يمكن التراجع عن هذه العملية.`);
+    if (!confirmed) return;
+
+    await deleteDoc(doc(db, "issues", issueId));
   };
 
   window.openAddIssueModal = () => {
@@ -512,8 +588,9 @@
           ? `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-red-100 text-red-700">متأخر (${delay} يوم)</span>`
           : `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-blue-100 text-blue-800">قيد التنفيذ</span>`;
 
-      const editBtn = currentUser.role === 'admin'
-        ? `<button onclick="openEditIssueModal('${iss.id}')" class="px-2.5 py-1 bg-amber-100 text-amber-800 rounded-lg text-xs font-bold hover:bg-amber-200">تعديل</button>`
+      const adminBtns = currentUser.role === 'admin'
+        ? `<button onclick="openEditIssueModal('${iss.id}')" class="px-2.5 py-1 bg-amber-100 text-amber-800 rounded-lg text-xs font-bold hover:bg-amber-200">تعديل</button>
+           <button onclick="deleteIssue('${iss.id}')" class="px-2.5 py-1 bg-red-100 text-red-700 rounded-lg text-xs font-bold hover:bg-red-200">مسح</button>`
         : '';
 
       tbody.innerHTML += `
@@ -530,7 +607,7 @@
           <td class="p-3.5">${statusHtml}</td>
           <td class="p-3.5 text-center space-x-1 space-x-reverse">
             <button onclick="openDetails('${iss.id}')" class="px-3 py-1 bg-emerald-700 text-white rounded-lg text-xs font-bold hover:bg-emerald-800">المسار والسجل</button>
-            ${editBtn}
+            ${adminBtns}
           </td>
         </tr>`;
     });
