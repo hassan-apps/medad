@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>مِداد - نظام متابعة تنضيد المجالس</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Cairo', sans-serif; background-color: #f4f7f6; }
+    .emerald-grad { background: linear-gradient(135deg, #134e4a 0%, #065f46 100%); }
+  </style>
+</head>
+<body class="text-slate-800">
+
+<!-- شاشة تسجيل الدخول -->
+<div id="loginScreen" class="min-h-screen flex items-center justify-center p-4 bg-slate-900">
+  <div class="bg-white w-full max-w-md rounded-2xl shadow-2xl overflow-hidden">
+    <div class="emerald-grad p-8 text-center text-white">
+      <div class="w-16 h-16 bg-white/10 rounded-2xl flex items-center justify-center mx-auto mb-3 text-3xl">✒️</div>
+      <h1 class="text-3xl font-extrabold tracking-wide">مِداد</h1>
+      <p class="text-emerald-100 text-sm mt-2">نظام المتابعة الإدارية لتنضيد وإخراج الكتب والمجالس</p>
+    </div>
+    <form id="loginForm" class="p-6 space-y-4">
+      <div>
+        <label class="block text-sm font-bold text-slate-700 mb-1">اسم المستخدم (Username)</label>
+        <input type="text" id="usernameInput" required placeholder="hassan / haider / hussein / mohammed / admin5"
+          class="w-full px-4 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-700 outline-none text-left" dir="ltr">
+      </div>
+      <div>
+        <label class="block text-sm font-bold text-slate-700 mb-1">كلمة المرور (Password)</label>
+        <input type="password" id="passwordInput" required placeholder="••••••••"
+          class="w-full px-4 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-700 outline-none text-left" dir="ltr">
+      </div>
+      <p id="loginError" class="text-red-600 text-sm font-bold hidden">اسم المستخدم أو كلمة المرور غير صحيحة!</p>
+      <button type="submit" class="w-full emerald-grad text-white font-bold py-3 rounded-xl hover:opacity-95 transition shadow-lg">
+        تسجيل الدخول للنظام
+      </button>
+    </form>
+  </div>
+</div>
+
+<!-- واجهة النظام الرئيسية -->
+<div id="appScreen" class="hidden min-h-screen flex flex-col">
+  <header class="emerald-grad text-white shadow-md sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <span class="text-2xl bg-white/10 p-2 rounded-xl">✒️</span>
+        <div>
+          <h1 class="text-xl font-extrabold leading-none">مِداد</h1>
+          <span class="text-xs text-emerald-200">متابعة تنضيد المجالس</span>
+        </div>
+      </div>
+      <div class="flex items-center gap-3">
+        <span id="roleBadge" class="text-xs px-3 py-1 rounded-full bg-white/15 font-semibold"></span>
+        <button onclick="logout()" class="text-xs bg-red-600/80 hover:bg-red-600 px-3 py-1.5 rounded-lg font-bold transition">خروج</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl w-full mx-auto px-4 py-6 flex-1 space-y-6">
+    <!-- الإحصائيات -->
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+      <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100">
+        <p class="text-xs text-slate-500 font-bold">إجمالي المجلدات</p>
+        <p id="statVolumes" class="text-2xl font-extrabold text-emerald-900 mt-1">0</p>
+      </div>
+      <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100">
+        <p class="text-xs text-slate-500 font-bold">إصدارات قيد العمل</p>
+        <p id="statActive" class="text-2xl font-extrabold text-blue-700 mt-1">0</p>
+      </div>
+      <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100">
+        <p class="text-xs text-slate-500 font-bold">إصدارات متأخرة</p>
+        <p id="statDelayed" class="text-2xl font-extrabold text-red-600 mt-1">0</p>
+      </div>
+      <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100">
+        <p class="text-xs text-slate-500 font-bold">مُسلّمة للمطبعة</p>
+        <p id="statCompleted" class="text-2xl font-extrabold text-emerald-600 mt-1">0</p>
+      </div>
+    </div>
+
+    <!-- أزرار الإضافة والبحث -->
+    <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <h2 class="text-lg font-extrabold text-slate-800">لوحة متابعة الإصدارات والمجلدات</h2>
+        <div id="adminControls" class="flex flex-wrap gap-2">
+          <button onclick="openModal('volumeModal')" class="bg-emerald-700 hover:bg-emerald-800 text-white px-4 py-2 rounded-xl text-sm font-bold shadow-sm transition">
+            + إضافة مجلد جديد
+          </button>
+          <button onclick="openAddIssueModal()" class="bg-slate-900 hover:bg-slate-800 text-white px-4 py-2 rounded-xl text-sm font-bold shadow-sm transition">
+            + إضافة إصدار جديد
+          </button>
+        </div>
+      </div>
+
+      <!-- فلاتر البحث -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
+        <input type="text" id="searchInput" oninput="renderTable()" placeholder="بحث برقم الإصدار، العنوان، المسؤول، أو السنة..."
+          class="px-3 py-2 border border-slate-300 rounded-xl text-sm outline-none focus:border-emerald-700">
+        <select id="filterVolume" onchange="renderTable()" class="px-3 py-2 border border-slate-300 rounded-xl text-sm outline-none">
+          <option value="">جميع المجلدات</option>
+        </select>
+        <select id="filterStage" onchange="renderTable()" class="px-3 py-2 border border-slate-300 rounded-xl text-sm outline-none">
+          <option value="">جميع المراحل</option>
+          <option value="تجميع البيانات">تجميع البيانات</option>
+          <option value="التنضيد">التنضيد</option>
+          <option value="التنقيح">التنقيح</option>
+          <option value="المراجعة النهائية">المراجعة النهائية</option>
+          <option value="التسليم للمطبعة">التسليم للمطبعة</option>
+        </select>
+        <select id="filterStatus" onchange="renderTable()" class="px-3 py-2 border border-slate-300 rounded-xl text-sm outline-none">
+          <option value="">جميع الحالات</option>
+          <option value="active">قيد العمل</option>
+          <option value="delayed">متأخر</option>
+          <option value="completed">مكتمل (مُسلّم للمطبعة)</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- جدول المتابعة -->
+    <div class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-x-auto">
+      <table class="w-full text-right border-collapse">
+        <thead>
+          <tr class="bg-slate-50 text-slate-600 text-xs border-b border-slate-200">
+            <th class="p-3.5">المجلد</th>
+            <th class="p-3.5">الإصدار والسنوات</th>
+            <th class="p-3.5">المرحلة الحالية</th>
+            <th class="p-3.5">المسؤول الحالي</th>
+            <th class="p-3.5">تاريخ التسليم</th>
+            <th class="p-3.5">الاستلام المتوقع</th>
+            <th class="p-3.5">الحالة / التأخير</th>
+            <th class="p-3.5 text-center">الإجراءات</th>
+          </tr>
+        </thead>
+        <tbody id="issuesTableBody" class="divide-y divide-slate-100 text-sm"></tbody>
+      </table>
+    </div>
+  </main>
+</div>
+
+<!-- نافذة إضافة مجلد -->
+<div id="volumeModal" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+  <div class="bg-white rounded-2xl max-w-md w-full p-6 space-y-4">
+    <h3 class="text-lg font-extrabold text-emerald-900">إضافة مجلد جديد</h3>
+    <input type="text" id="newVolumeName" placeholder="اسم المجلد (مثال: مجلد الليالي العشر)" class="w-full px-3 py-2.5 border rounded-xl text-sm">
+    <div class="flex justify-end gap-2">
+      <button onclick="closeModal('volumeModal')" class="px-4 py-2 rounded-xl bg-slate-100 text-sm font-bold">إلغاء</button>
+      <button onclick="saveVolume()" class="px-4 py-2 rounded-xl bg-emerald-700 text-white text-sm font-bold">حفظ المجلد</button>
+    </div>
+  </div>
+</div>
+
+<!-- نافذة إضافة / تعديل إصدار -->
+<div id="issueModal" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 overflow-y-auto">
+  <div class="bg-white rounded-2xl max-w-lg w-full p-6 space-y-4 my-8">
+    <h3 id="issueModalTitle" class="text-lg font-extrabold text-emerald-900">إضافة إصدار جديد</h3>
+    <input type="hidden" id="editIssueId">
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <div>
+        <label class="block text-xs font-bold mb-1">المجلد التابع له *</label>
+        <select id="issueVolumeSelect" class="w-full px-3 py-2 border rounded-xl text-sm"></select>
+      </div>
+      <div>
+        <label class="block text-xs font-bold mb-1">رقم الإصدار *</label>
+        <input type="text" id="issueNumberInput" placeholder="مثال: الإصدار 1" class="w-full px-3 py-2 border rounded-xl text-sm">
+      </div>
+    </div>
+    <div>
+      <label class="block text-xs font-bold mb-1">عنوان الإصدار *</label>
+      <input type="text" id="issueTitleInput" placeholder="عنوان الكتاب أو الجزء" class="w-full px-3 py-2 border rounded-xl text-sm">
+    </div>
+    <div>
+      <label class="block text-xs font-bold mb-1">السنوات المشمولة (افصل بفاصلة، مثال: 1442, 1443)</label>
+      <input type="text" id="issueYearsInput" placeholder="1442, 1443" class="w-full px-3 py-2 border rounded-xl text-sm">
+    </div>
+
+    <div id="initialStageSection" class="border-t pt-3 space-y-3">
+      <p class="text-xs font-extrabold text-emerald-800">المرحلة الحالية عند الإدخال:</p>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <label class="block text-xs font-bold mb-1">المرحلة الحالية *</label>
+          <select id="initStageName" class="w-full px-3 py-2 border rounded-xl text-sm">
+            <option value="تجميع البيانات">تجميع البيانات</option>
+            <option value="التنضيد">التنضيد</option>
+            <option value="التنقيح">التنقيح</option>
+            <option value="المراجعة النهائية">المراجعة النهائية</option>
+            <option value="التسليم للمطبعة">التسليم للمطبعة</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-bold mb-1">رقم الفرع (اختياري)</label>
+          <input type="number" id="initStageSub" value="1" min="1" class="w-full px-3 py-2 border rounded-xl text-sm">
+        </div>
+        <div>
+          <label class="block text-xs font-bold mb-1">اسم المسؤول الحالي *</label>
+          <input type="text" id="initAssignee" autocomplete="off" placeholder="اكتب اسم المسؤول" class="w-full px-3 py-2 border rounded-xl text-sm">
+        </div>
+        <div>
+          <label class="block text-xs font-bold mb-1">تاريخ التسليم إليه *</label>
+          <input type="date" id="initHandoverDate" class="w-full px-3 py-2 border rounded-xl text-sm">
+        </div>
+        <div class="sm:col-span-2">
+          <label class="block text-xs font-bold mb-1">تاريخ الاستلام المتوقع *</label>
+          <input type="date" id="initExpectedDate" class="w-full px-3 py-2 border rounded-xl text-sm">
+        </div>
+      </div>
+    </div>
+
+    <div class="flex justify-end gap-2 pt-2">
+      <button onclick="closeModal('issueModal')" class="px-4 py-2 rounded-xl bg-slate-100 text-sm font-bold">إلغاء</button>
+      <button onclick="saveIssue()" class="px-4 py-2 rounded-xl bg-emerald-700 text-white text-sm font-bold">حفظ البيانات</button>
+    </div>
+  </div>
+</div>
+
+<!-- نافذة تفاصيل الإصدار والسجل التاريخي -->
+<div id="detailsModal" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 overflow-y-auto">
+  <div class="bg-white rounded-2xl max-w-3xl w-full p-6 space-y-5 my-8 max-h-[90vh] overflow-y-auto">
+    <div class="flex justify-between items-start border-b pb-3">
+      <div>
+        <span id="detVolumeBadge" class="text-xs bg-emerald-100 text-emerald-800 px-2.5 py-1 rounded-lg font-bold"></span>
+        <h3 id="detTitle" class="text-xl font-extrabold text-slate-900 mt-1"></h3>
+        <p id="detYears" class="text-xs text-slate-500 mt-1"></p>
+      </div>
+      <button onclick="closeModal('detailsModal')" class="text-slate-400 hover:text-slate-700 text-xl font-bold">✕</button>
+    </div>
+
+    <div id="nextStageBox" class="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-3">
+      <h4 class="text-sm font-extrabold text-emerald-900">تحديث مسار العمل / إضافة مرحلة جديدة (أو فرعية / رجوع)</h4>
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div>
+          <label class="block text-xs font-bold mb-1">تاريخ الاستلام الفعلي للمرحلة السابقة</label>
+          <input type="date" id="prevActualDate" class="w-full px-3 py-2 border rounded-xl text-sm bg-white">
+        </div>
+        <div>
+          <label class="block text-xs font-bold mb-1">المرحلة الجديدة</label>
+          <select id="nextStageName" class="w-full px-3 py-2 border rounded-xl text-sm bg-white">
+            <option value="تجميع البيانات">تجميع البيانات</option>
+            <option value="التنضيد">التنضيد</option>
+            <option value="التنقيح">التنقيح</option>
+            <option value="المراجعة النهائية">المراجعة النهائية</option>
+            <option value="التسليم للمطبعة">التسليم للمطبعة (إغلاق نهائي)</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-bold mb-1">رقم الفرع (مثال: 1، 2، 3)</label>
+          <input type="number" id="nextStageSub" value="1" min="1" class="w-full px-3 py-2 border rounded-xl text-sm bg-white">
+        </div>
+        <div>
+          <label class="block text-xs font-bold mb-1">اسم المسؤول الجديد</label>
+          <input type="text" id="nextAssignee" autocomplete="off" placeholder="اكتب اسم المسؤول" class="w-full px-3 py-2 border rounded-xl text-sm bg-white">
+        </div>
+        <div>
+          <label class="block text-xs font-bold mb-1">تاريخ التسليم إليه</label>
+          <input type="date" id="nextHandoverDate" class="w-full px-3 py-2 border rounded-xl text-sm bg-white">
+        </div>
+        <div>
+          <label class="block text-xs font-bold mb-1">الاستلام المتوقع</label>
+          <input type="date" id="nextExpectedDate" class="w-full px-3 py-2 border rounded-xl text-sm bg-white">
+        </div>
+      </div>
+      <div class="flex justify-end">
+        <button onclick="advanceStage()" class="bg-emerald-700 hover:bg-emerald-800 text-white px-5 py-2 rounded-xl text-sm font-bold">
+          حفظ والانتقال للمرحلة
+        </button>
+      </div>
+    </div>
+
+    <div>
+      <h4 class="text-sm font-extrabold text-slate-800 mb-3">السجل التاريخي للمراحل (محمي من الحذف)</h4>
+      <div id="historyTimeline" class="space-y-3"></div>
+    </div>
+  </div>
+</div>
+
+<!-- نافذة تصحيح/تعديل سجل مرحلة -->
+<div id="editLogModal" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
+  <div class="bg-white rounded-2xl max-w-md w-full p-6 space-y-4">
+    <h3 class="text-lg font-extrabold text-emerald-900">تصحيح بيانات المرحلة</h3>
+    <input type="hidden" id="editLogIndex">
+    <div>
+      <label class="block text-xs font-bold mb-1">اسم المسؤول</label>
+      <input type="text" id="editLogAssignee" autocomplete="off" class="w-full px-3 py-2 border rounded-xl text-sm">
+    </div>
+    <div>
+      <label class="block text-xs font-bold mb-1">تاريخ التسليم</label>
+      <input type="date" id="editLogHandover" class="w-full px-3 py-2 border rounded-xl text-sm">
+    </div>
+    <div>
+      <label class="block text-xs font-bold mb-1">الاستلام المتوقع</label>
+      <input type="date" id="editLogExpected" class="w-full px-3 py-2 border rounded-xl text-sm">
+    </div>
+    <div>
+      <label class="block text-xs font-bold mb-1">الاستلام الفعلي (اتركه فارغاً إذا لم يُستلم بعد)</label>
+      <input type="date" id="editLogActual" class="w-full px-3 py-2 border rounded-xl text-sm">
+    </div>
+    <div class="flex justify-end gap-2">
+      <button onclick="closeModal('editLogModal')" class="px-4 py-2 rounded-xl bg-slate-100 text-sm font-bold">إلغاء</button>
+      <button onclick="saveEditedLog()" class="px-4 py-2 rounded-xl bg-emerald-700 text-white text-sm font-bold">حفظ التعديل</button>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+  import { getFirestore, collection, doc, addDoc, updateDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyALUWLIHL7cSYHTDquNhrFqsTLS3QcqaUg",
+    authDomain: "medad-ff940.firebaseapp.com",
+    projectId: "medad-ff940",
+    storageBucket: "medad-ff940.firebasestorage.app",
+    messagingSenderId: "676421252661",
+    appId: "1:676421252661:web:76335d40fa1596cc74a37c",
+    measurementId: "G-DJQS1PGS7K"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const db = getFirestore(app);
+
+  const USERS = {
+    "hassan":   { pass: "M1234m", name: "حسن", role: "admin" },
+    "haider":   { pass: "M1234m", name: "حيدر", role: "admin" },
+    "hussein":  { pass: "M1234m", name: "حسين", role: "admin" },
+    "mohammed": { pass: "M1234m", name: "محمد", role: "admin" },
+    "admin5":   { pass: "M1234m", name: "آدمن 5", role: "admin" },
+    "guest":    { pass: "M1234g", name: "ضيف (مشاهدة)", role: "guest" }
+  };
+
+  let currentUser = null;
+  let volumes = [];
+  let issues = [];
+  let selectedIssueId = null;
+
+  document.getElementById('loginForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const u = document.getElementById('usernameInput').value.trim().toLowerCase();
+    const p = document.getElementById('passwordInput').value;
+    if (USERS[u] && USERS[u].pass === p) {
+      currentUser = { username: u, ...USERS[u] };
+      sessionStorage.setItem('medad_user', JSON.stringify(currentUser));
+      initApp();
+    } else {
+      document.getElementById('loginError').classList.remove('hidden');
+    }
+  });
+
+  window.logout = () => {
+    sessionStorage.removeItem('medad_user');
+    location.reload();
+  };
+
+  function initApp() {
+    document.getElementById('loginScreen').classList.add('hidden');
+    document.getElementById('appScreen').classList.remove('hidden');
+    document.getElementById('roleBadge').textContent = `المستخدم: ${currentUser.name} (${currentUser.role === 'admin' ? 'صلاحية كاملة' : 'مشاهدة فقط'})`;
+    if (currentUser.role !== 'admin') {
+      document.getElementById('adminControls').classList.add('hidden');
+    }
+
+    onSnapshot(collection(db, "volumes"), (snap) => {
+      volumes = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      updateVolumeDropdowns();
+      renderTable();
+    });
+
+    onSnapshot(collection(db, "issues"), (snap) => {
+      issues = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      renderTable();
+      if (selectedIssueId) renderDetailsModal();
+    });
+  }
+
+  const saved = sessionStorage.getItem('medad_user');
+  if (saved) { currentUser = JSON.parse(saved); initApp(); }
+
+  window.openModal = (id) => document.getElementById(id).classList.remove('hidden');
+  window.closeModal = (id) => document.getElementById(id).classList.add('hidden');
+
+  function updateVolumeDropdowns() {
+    const filterSel = document.getElementById('filterVolume');
+    const issueSel = document.getElementById('issueVolumeSelect');
+    filterSel.innerHTML = '<option value="">جميع المجلدات</option>';
+    issueSel.innerHTML = '<option value="">-- اختر المجلد --</option>';
+    volumes.forEach(v => {
+      filterSel.innerHTML += `<option value="${v.id}">${v.name}</option>`;
+      issueSel.innerHTML += `<option value="${v.id}">${v.name}</option>`;
+    });
+  }
+
+  window.saveVolume = async () => {
+    const name = document.getElementById('newVolumeName').value.trim();
+    if (!name) return alert("يرجى إدخال اسم المجلد");
+    if (volumes.some(v => v.name === name)) return alert("هذا المجلد موجود مسبقاً!");
+    await addDoc(collection(db, "volumes"), { name, createdBy: currentUser.name, createdAt: new Date().toISOString() });
+    document.getElementById('newVolumeName').value = '';
+    closeModal('volumeModal');
+  };
+
+  window.openAddIssueModal = () => {
+    if (volumes.length === 0) return alert("يرجى إضافة مجلد واحد على الأقل أولاً!");
+    document.getElementById('issueModalTitle').textContent = "إضافة إصدار جديد";
+    document.getElementById('editIssueId').value = "";
+    document.getElementById('issueNumberInput').value = "";
+    document.getElementById('issueTitleInput').value = "";
+    document.getElementById('issueYearsInput').value = "";
+    document.getElementById('initialStageSection').classList.remove('hidden');
+    openModal('issueModal');
+  };
+
+  window.openEditIssueModal = (id) => {
+    const iss = issues.find(i => i.id === id);
+    if (!iss) return;
+    document.getElementById('issueModalTitle').textContent = "تعديل بيانات الإصدار";
+    document.getElementById('editIssueId').value = iss.id;
+    document.getElementById('issueVolumeSelect').value = iss.volumeId;
+    document.getElementById('issueNumberInput').value = iss.number;
+    document.getElementById('issueTitleInput').value = iss.title;
+    document.getElementById('issueYearsInput').value = (iss.years || []).join(', ');
+    document.getElementById('initialStageSection').classList.add('hidden');
+    openModal('issueModal');
+  };
+
+  window.saveIssue = async () => {
+    const editId = document.getElementById('editIssueId').value;
+    const volumeId = document.getElementById('issueVolumeSelect').value;
+    const number = document.getElementById('issueNumberInput').value.trim();
+    const title = document.getElementById('issueTitleInput').value.trim();
+    const yearsRaw = document.getElementById('issueYearsInput').value;
+    const years = yearsRaw.split(/[,،\s]+/).map(y => y.trim()).filter(Boolean);
+
+    if (!volumeId || !number || !title) return alert("يرجى ملء الحقول الأساسية (المجلد، رقم الإصدار، العنوان)");
+
+    const dupNum = issues.find(i => i.volumeId === volumeId && i.number === number && i.id !== editId);
+    if (dupNum) return alert(`خطأ: رقم الإصدار "${number}" مسجل مسبقاً في هذا المجلد!`);
+
+    const sameVolIssues = issues.filter(i => i.volumeId === volumeId && i.id !== editId);
+    for (const y of years) {
+      const conflict = sameVolIssues.find(i => (i.years || []).includes(y));
+      if (conflict) return alert(`خطأ: السنة (${y}) مسجلة مسبقاً في (${conflict.number}) ضمن نفس المجلد!`);
+    }
+
+    if (editId) {
+      await updateDoc(doc(db, "issues", editId), {
+        volumeId, number, title, years, updatedBy: currentUser.name
+      });
+    } else {
+      const stageName = document.getElementById('initStageName').value;
+      const stageSub = document.getElementById('initStageSub').value;
+      const assignee = document.getElementById('initAssignee').value.trim();
+      const handoverDate = document.getElementById('initHandoverDate').value;
+      const expectedDate = document.getElementById('initExpectedDate').value;
+      if (!assignee || !handoverDate || !expectedDate) return alert("يرجى إكمال بيانات المرحلة الحالية");
+
+      const isClosed = stageName === "التسليم للمطبعة";
+      const fullStage = isClosed ? stageName : `${stageName} ${stageSub}`;
+      const logEntry = {
+        stage: fullStage, baseStage: stageName, assignee, handoverDate, expectedDate,
+        actualDate: isClosed ? handoverDate : "", addedBy: currentUser.name, timestamp: new Date().toISOString()
+      };
+
+      await addDoc(collection(db, "issues"), {
+        volumeId, number, title, years,
+        status: isClosed ? "completed" : "active",
+        logs: [logEntry]
+      });
+    }
+    closeModal('issueModal');
+  };
+
+  function getDelayDays(expectedDate, actualDate, isCompleted) {
+    if (isCompleted || actualDate || !expectedDate) return 0;
+    const today = new Date(); today.setHours(0,0,0,0);
+    const exp = new Date(expectedDate); exp.setHours(0,0,0,0);
+    const diff = Math.floor((today - exp) / (1000 * 60 * 60 * 24));
+    return diff > 0 ? diff : 0;
+  }
+
+  window.renderTable = () => {
+    const q = document.getElementById('searchInput').value.trim().toLowerCase();
+    const fVol = document.getElementById('filterVolume').value;
+    const fStg = document.getElementById('filterStage').value;
+    const fStat = document.getElementById('filterStatus').value;
+
+    let activeCount = 0, delayedCount = 0, completedCount = 0;
+    const tbody = document.getElementById('issuesTableBody');
+    tbody.innerHTML = '';
+
+    issues.forEach(iss => {
+      const vol = volumes.find(v => v.id === iss.volumeId);
+      const volName = vol ? vol.name : 'مجلد محذوف';
+      const lastLog = iss.logs[iss.logs.length - 1];
+      const isCompleted = iss.status === 'completed';
+      const delay = getDelayDays(lastLog.expectedDate, lastLog.actualDate, isCompleted);
+
+      if (isCompleted) completedCount++;
+      else { activeCount++; if (delay > 0) delayedCount++; }
+
+      if (fVol && iss.volumeId !== fVol) return;
+      if (fStg && lastLog.baseStage !== fStg) return;
+      if (fStat === 'completed' && !isCompleted) return;
+      if (fStat === 'active' && isCompleted) return;
+      if (fStat === 'delayed' && (isCompleted || delay === 0)) return;
+      if (q) {
+        const hay = `${volName} ${iss.number} ${iss.title} ${lastLog.assignee} ${(iss.years||[]).join(' ')}`.toLowerCase();
+        if (!hay.includes(q)) return;
+      }
+
+      const statusHtml = isCompleted
+        ? `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">مكتمل (مُسلّم)</span>`
+        : delay > 0
+          ? `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-red-100 text-red-700">متأخر (${delay} يوم)</span>`
+          : `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-blue-100 text-blue-800">قيد التنفيذ</span>`;
+
+      const editBtn = currentUser.role === 'admin'
+        ? `<button onclick="openEditIssueModal('${iss.id}')" class="px-2.5 py-1 bg-amber-100 text-amber-800 rounded-lg text-xs font-bold hover:bg-amber-200">تعديل</button>`
+        : '';
+
+      tbody.innerHTML += `
+        <tr class="hover:bg-slate-50 transition">
+          <td class="p-3.5 font-bold text-slate-700">${volName}</td>
+          <td class="p-3.5">
+            <div class="font-extrabold text-slate-900">${iss.number}: ${iss.title}</div>
+            <div class="text-xs text-emerald-700 mt-0.5">السنوات: ${(iss.years && iss.years.length) ? iss.years.join(' ، ') : '—'}</div>
+          </td>
+          <td class="p-3.5"><span class="px-2.5 py-1 bg-slate-100 rounded-lg text-xs font-bold">${lastLog.stage}</span></td>
+          <td class="p-3.5 font-semibold">${lastLog.assignee}</td>
+          <td class="p-3.5 text-xs">${lastLog.handoverDate}</td>
+          <td class="p-3.5 text-xs">${lastLog.expectedDate}</td>
+          <td class="p-3.5">${statusHtml}</td>
+          <td class="p-3.5 text-center space-x-1 space-x-reverse">
+            <button onclick="openDetails('${iss.id}')" class="px-3 py-1 bg-emerald-700 text-white rounded-lg text-xs font-bold hover:bg-emerald-800">المسار والسجل</button>
+            ${editBtn}
+          </td>
+        </tr>`;
+    });
+
+    document.getElementById('statVolumes').textContent = volumes.length;
+    document.getElementById('statActive').textContent = activeCount;
+    document.getElementById('statDelayed').textContent = delayedCount;
+    document.getElementById('statCompleted').textContent = completedCount;
+  };
+
+  window.openDetails = (id) => {
+    selectedIssueId = id;
+    renderDetailsModal();
+    openModal('detailsModal');
+  };
+
+  function renderDetailsModal() {
+    const iss = issues.find(i => i.id === selectedIssueId);
+    if (!iss) return;
+    const vol = volumes.find(v => v.id === iss.volumeId);
+    document.getElementById('detVolumeBadge').textContent = vol ? vol.name : '';
+    document.getElementById('detTitle').textContent = `${iss.number} — ${iss.title}`;
+    document.getElementById('detYears').textContent = `السنوات المشمولة: ${(iss.years && iss.years.length) ? iss.years.join(' ، ') : 'غير محدد'}`;
+
+    const nextBox = document.getElementById('nextStageBox');
+    if (currentUser.role === 'admin' && iss.status !== 'completed') {
+      nextBox.classList.remove('hidden');
+    } else {
+      nextBox.classList.add('hidden');
+    }
+
+    const timeline = document.getElementById('historyTimeline');
+    timeline.innerHTML = '';
+    iss.logs.forEach((log, idx) => {
+      const editLogBtn = currentUser.role === 'admin'
+        ? `<button onclick="openEditLog(${idx})" class="text-xs text-amber-700 underline font-bold">تصحيح بيانات المرحلة</button>`
+        : '';
+      timeline.innerHTML += `
+        <div class="p-3.5 rounded-xl border ${idx === iss.logs.length - 1 ? 'border-emerald-600 bg-emerald-50/40' : 'border-slate-200 bg-white'}">
+          <div class="flex justify-between items-center">
+            <span class="font-extrabold text-emerald-900 text-sm">${idx + 1}. ${log.stage}</span>
+            ${editLogBtn}
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs text-slate-600 mt-2">
+            <div><strong>المسؤول:</strong> ${log.assignee}</div>
+            <div><strong>التسليم:</strong> ${log.handoverDate}</div>
+            <div><strong>المتوقع:</strong> ${log.expectedDate}</div>
+            <div><strong>الفعلي:</strong> ${log.actualDate || 'قيد العمل'}</div>
+          </div>
+          <div class="text-[11px] text-slate-400 mt-1.5">أُدخل بواسطة: ${log.addedBy} ${log.editedBy ? `(عُدّل بواسطة: ${log.editedBy})` : ''}</div>
+        </div>`;
+    });
+  }
+
+  window.advanceStage = async () => {
+    const iss = issues.find(i => i.id === selectedIssueId);
+    const prevActual = document.getElementById('prevActualDate').value;
+    const stageName = document.getElementById('nextStageName').value;
+    const stageSub = document.getElementById('nextStageSub').value;
+    const assignee = document.getElementById('nextAssignee').value.trim();
+    const handoverDate = document.getElementById('nextHandoverDate').value;
+    const expectedDate = document.getElementById('nextExpectedDate').value;
+
+    if (!assignee || !handoverDate || !expectedDate) return alert("يرجى إكمال بيانات المرحلة الجديدة");
+
+    const updatedLogs = [...iss.logs];
+    if (prevActual) updatedLogs[updatedLogs.length - 1].actualDate = prevActual;
+
+    const isClosed = stageName === "التسليم للمطبعة";
+    const fullStage = isClosed ? stageName : `${stageName} ${stageSub}`;
+
+    updatedLogs.push({
+      stage: fullStage, baseStage: stageName, assignee, handoverDate, expectedDate,
+      actualDate: isClosed ? handoverDate : "", addedBy: currentUser.name, timestamp: new Date().toISOString()
+    });
+
+    await updateDoc(doc(db, "issues", iss.id), {
+      logs: updatedLogs,
+      status: isClosed ? "completed" : "active"
+    });
+
+    document.getElementById('nextAssignee').value = '';
+    document.getElementById('prevActualDate').value = '';
+  };
+
+  window.openEditLog = (idx) => {
+    const iss = issues.find(i => i.id === selectedIssueId);
+    const log = iss.logs[idx];
+    document.getElementById('editLogIndex').value = idx;
+    document.getElementById('editLogAssignee').value = log.assignee;
+    document.getElementById('editLogHandover').value = log.handoverDate;
+    document.getElementById('editLogExpected').value = log.expectedDate;
+    document.getElementById('editLogActual').value = log.actualDate || '';
+    openModal('editLogModal');
+  };
+
+  window.saveEditedLog = async () => {
+    const idx = Number(document.getElementById('editLogIndex').value);
+    const iss = issues.find(i => i.id === selectedIssueId);
+    const updatedLogs = [...iss.logs];
+    updatedLogs[idx] = {
+      ...updatedLogs[idx],
+      assignee: document.getElementById('editLogAssignee').value.trim(),
+      handoverDate: document.getElementById('editLogHandover').value,
+      expectedDate: document.getElementById('editLogExpected').value,
+      actualDate: document.getElementById('editLogActual').value,
+      editedBy: currentUser.name
+    };
+    await updateDoc(doc(db, "issues", iss.id), { logs: updatedLogs });
+    closeModal('editLogModal');
+  };
+</script>
+</body>
+</html>
