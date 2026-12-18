@@ -473,7 +473,7 @@
       const userData = userSnap.data();
       const enteredHash = await sha256(p);
 
-      if (enteredHash === userData.passHash || p === userData.passHash) {
+      if (enteredHash === userData.passHash) {
         currentUser = { username: u, name: userData.name, role: userData.role };
         sessionStorage.setItem('medad_user', JSON.stringify(currentUser));
         initApp();
