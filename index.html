@@ -6,6 +6,8 @@
   <title>مِداد - نظام متابعة تنضيد المجالس</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
   <style>
     body { font-family: 'Cairo', sans-serif; background-color: #f4f7f6; }
     .emerald-grad { background: linear-gradient(135deg, #134e4a 0%, #065f46 100%); }
@@ -221,11 +223,11 @@
         </div>
         <div>
           <label class="block text-xs font-bold mb-1">تاريخ التسليم إليه *</label>
-          <input type="date" id="initHandoverDate" dir="ltr" class="w-full px-3 py-2 border rounded-xl text-sm text-left">
+          <input type="text" id="initHandoverDate" placeholder="DD.MM.YYYY" dir="ltr" class="date-picker w-full px-3 py-2 border rounded-xl text-sm text-left bg-white">
         </div>
         <div class="sm:col-span-2">
           <label id="initExpectedLabel" class="block text-xs font-bold mb-1">تاريخ الاستلام المتوقع *</label>
-          <input type="date" id="initExpectedDate" dir="ltr" class="w-full px-3 py-2 border rounded-xl text-sm text-left">
+          <input type="text" id="initExpectedDate" placeholder="DD.MM.YYYY" dir="ltr" class="date-picker w-full px-3 py-2 border rounded-xl text-sm text-left bg-white">
         </div>
       </div>
     </div>
@@ -254,7 +256,7 @@
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <div>
           <label class="block text-xs font-bold mb-1">الاستلام الفعلي للسابقة</label>
-          <input type="date" id="prevActualDate" dir="ltr" class="w-full px-3 py-2 border rounded-xl text-sm bg-white text-left">
+          <input type="text" id="prevActualDate" placeholder="DD.MM.YYYY" dir="ltr" class="date-picker w-full px-3 py-2 border rounded-xl text-sm bg-white text-left">
         </div>
         <div>
           <label class="block text-xs font-bold mb-1">المرحلة الجديدة</label>
@@ -276,11 +278,11 @@
         </div>
         <div>
           <label class="block text-xs font-bold mb-1">تاريخ التسليم إليه *</label>
-          <input type="date" id="nextHandoverDate" dir="ltr" class="w-full px-3 py-2 border rounded-xl text-sm bg-white text-left">
+          <input type="text" id="nextHandoverDate" placeholder="DD.MM.YYYY" dir="ltr" class="date-picker w-full px-3 py-2 border rounded-xl text-sm bg-white text-left">
         </div>
         <div>
           <label id="nextExpectedLabel" class="block text-xs font-bold mb-1">الاستلام المتوقع *</label>
-          <input type="date" id="nextExpectedDate" dir="ltr" class="w-full px-3 py-2 border rounded-xl text-sm bg-white text-left">
+          <input type="text" id="nextExpectedDate" placeholder="DD.MM.YYYY" dir="ltr" class="date-picker w-full px-3 py-2 border rounded-xl text-sm bg-white text-left">
         </div>
       </div>
       <div class="flex justify-end">
@@ -326,15 +328,15 @@
     </div>
     <div>
       <label class="block text-xs font-bold mb-1">تاريخ التسليم</label>
-      <input type="date" id="editLogHandover" dir="ltr" class="w-full px-3 py-2 border rounded-xl text-sm text-left">
+      <input type="text" id="editLogHandover" placeholder="DD.MM.YYYY" dir="ltr" class="date-picker w-full px-3 py-2 border rounded-xl text-sm text-left bg-white">
     </div>
     <div>
       <label class="block text-xs font-bold mb-1">الاستلام المتوقع</label>
-      <input type="date" id="editLogExpected" dir="ltr" class="w-full px-3 py-2 border rounded-xl text-sm text-left">
+      <input type="text" id="editLogExpected" placeholder="DD.MM.YYYY" dir="ltr" class="date-picker w-full px-3 py-2 border rounded-xl text-sm text-left bg-white">
     </div>
     <div>
       <label class="block text-xs font-bold mb-1">الاستلام الفعلي (اتركه فارغاً إذا لم يُستلم بعد)</label>
-      <input type="date" id="editLogActual" dir="ltr" class="w-full px-3 py-2 border rounded-xl text-sm text-left">
+      <input type="text" id="editLogActual" placeholder="DD.MM.YYYY" dir="ltr" class="date-picker w-full px-3 py-2 border rounded-xl text-sm text-left bg-white">
     </div>
     <div class="flex justify-end gap-2">
       <button onclick="closeModal('editLogModal')" class="px-4 py-2 rounded-xl bg-slate-100 text-sm font-bold">إلغاء</button>
@@ -360,29 +362,25 @@
   const app = initializeApp(firebaseConfig);
   const db = getFirestore(app);
 
+  // تفعيل تقويم Flatpickr بصيغة يوم.شهر.سنة على كل حقول التاريخ
+  flatpickr(".date-picker", {
+    dateFormat: "d.m.Y",
+    allowInput: true
+  });
+
   let currentUser = null;
   let volumes = [];
   let issues = [];
   let selectedIssueId = null;
   let selectedYears = [];
 
-  // دوال تنسيق التاريخ: يوم.شهر.سنة للعرض، وYYYY-MM-DD لحقل التقويم
+  // دوال تنسيق التاريخ: يوم.شهر.سنة من اليسار لليمين
   function formatDateDisplay(dStr) {
     if (!dStr) return '—';
     if (/^\d{2}\.\d{2}\.\d{4}$/.test(dStr)) return dStr;
     const parts = dStr.split('-');
     if (parts.length === 3) return `${parts[2]}.${parts[1]}.${parts[0]}`;
     return dStr;
-  }
-
-  function toInputDate(dStr) {
-    if (!dStr) return '';
-    if (/^\d{4}-\d{2}-\d{2}$/.test(dStr)) return dStr;
-    if (/^\d{2}\.\d{2}\.\d{4}$/.test(dStr)) {
-      const [dd, mm, yyyy] = dStr.split('.');
-      return `${yyyy}-${mm}-${dd}`;
-    }
-    return '';
   }
 
   function parseDateValue(dStr) {
@@ -885,9 +883,9 @@
     const log = iss.logs[idx];
     document.getElementById('editLogIndex').value = idx;
     document.getElementById('editLogAssignee').value = log.assignee;
-    document.getElementById('editLogHandover').value = toInputDate(log.handoverDate);
-    document.getElementById('editLogExpected').value = toInputDate(log.expectedDate);
-    document.getElementById('editLogActual').value = toInputDate(log.actualDate);
+    document.getElementById('editLogHandover').value = formatDateDisplay(log.handoverDate);
+    document.getElementById('editLogExpected').value = log.expectedDate ? formatDateDisplay(log.expectedDate) : '';
+    document.getElementById('editLogActual').value = log.actualDate ? formatDateDisplay(log.actualDate) : '';
     openModal('editLogModal');
   };
 
