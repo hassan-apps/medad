@@ -74,7 +74,7 @@
         <p id="statDelayed" class="text-2xl font-extrabold text-red-600 mt-1">0</p>
       </div>
       <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100">
-        <p class="text-xs text-slate-500 font-bold">مُسلّمة للمطبعة</p>
+        <p class="text-xs text-slate-500 font-bold">في الطباعة (مكتمل)</p>
         <p id="statCompleted" class="text-2xl font-extrabold text-emerald-600 mt-1">0</p>
       </div>
     </div>
@@ -109,13 +109,13 @@
           <option value="التنضيد">التنضيد</option>
           <option value="التنقيح">التنقيح</option>
           <option value="المراجعة النهائية">المراجعة النهائية</option>
-          <option value="التسليم للمطبعة">التسليم للمطبعة</option>
+          <option value="الطباعة">الطباعة</option>
         </select>
         <select id="filterStatus" onchange="renderTable()" class="px-3 py-2 border border-slate-300 rounded-xl text-sm outline-none">
           <option value="">جميع الحالات</option>
           <option value="active">قيد العمل</option>
           <option value="delayed">متأخر</option>
-          <option value="completed">مكتمل (مُسلّم للمطبعة)</option>
+          <option value="completed">مكتمل (الطباعة)</option>
         </select>
       </div>
     </div>
@@ -170,13 +170,13 @@
 
 <!-- نافذة إضافة / تعديل إصدار -->
 <div id="issueModal" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 overflow-y-auto">
-  <div class="bg-white rounded-2xl max-w-lg w-full p-6 space-y-4 my-8">
+  <div class="bg-white rounded-2xl max-w-lg w-full p-6 space-y-4 my-8 max-h-[90vh] overflow-y-auto">
     <h3 id="issueModalTitle" class="text-lg font-extrabold text-emerald-900">إضافة إصدار جديد</h3>
     <input type="hidden" id="editIssueId">
     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
       <div>
         <label class="block text-xs font-bold mb-1">المجلد التابع له *</label>
-        <select id="issueVolumeSelect" class="w-full px-3 py-2 border rounded-xl text-sm"></select>
+        <select id="issueVolumeSelect" onchange="renderHijriYearGrid()" class="w-full px-3 py-2 border rounded-xl text-sm"></select>
       </div>
       <div>
         <label class="block text-xs font-bold mb-1">رقم الإصدار *</label>
@@ -187,9 +187,15 @@
       <label class="block text-xs font-bold mb-1">عنوان الإصدار *</label>
       <input type="text" id="issueTitleInput" placeholder="عنوان الكتاب أو الجزء" class="w-full px-3 py-2 border rounded-xl text-sm">
     </div>
+
+    <!-- قائمة السنوات الهجرية 1410 - 1450 -->
     <div>
-      <label class="block text-xs font-bold mb-1">السنوات المشمولة (افصل بفاصلة، مثال: 1442, 1443)</label>
-      <input type="text" id="issueYearsInput" placeholder="1442, 1443" class="w-full px-3 py-2 border rounded-xl text-sm">
+      <div class="flex items-center justify-between mb-1">
+        <label class="block text-xs font-bold">السنوات المشمولة (هجري: 1410 - 1450)</label>
+        <span class="text-[11px] text-red-600 font-bold">الأحمر = مشغولة بالمجلد</span>
+      </div>
+      <div id="hijriYearsGrid" class="grid grid-cols-5 sm:grid-cols-7 gap-1.5 max-h-44 overflow-y-auto p-2.5 border rounded-xl bg-slate-50"></div>
+      <p id="selectedYearsPreview" class="text-[11px] text-emerald-700 font-bold mt-1.5">المختارة: لا يوجد</p>
     </div>
 
     <div id="initialStageSection" class="border-t pt-3 space-y-3">
@@ -197,12 +203,12 @@
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div>
           <label class="block text-xs font-bold mb-1">المرحلة الحالية *</label>
-          <select id="initStageName" class="w-full px-3 py-2 border rounded-xl text-sm">
+          <select id="initStageName" onchange="toggleExpectedLabel('init')" class="w-full px-3 py-2 border rounded-xl text-sm">
             <option value="تجميع البيانات">تجميع البيانات</option>
             <option value="التنضيد">التنضيد</option>
             <option value="التنقيح">التنقيح</option>
             <option value="المراجعة النهائية">المراجعة النهائية</option>
-            <option value="التسليم للمطبعة">التسليم للمطبعة</option>
+            <option value="الطباعة">الطباعة</option>
           </select>
         </div>
         <div>
@@ -214,12 +220,12 @@
           <input type="text" id="initAssignee" autocomplete="off" placeholder="اكتب اسم المسؤول" class="w-full px-3 py-2 border rounded-xl text-sm">
         </div>
         <div>
-          <label class="block text-xs font-bold mb-1">تاريخ التسليم إليه *</label>
-          <input type="date" id="initHandoverDate" class="w-full px-3 py-2 border rounded-xl text-sm">
+          <label class="block text-xs font-bold mb-1">تاريخ التسليم إليه * (يوم.شهر.سنة)</label>
+          <input type="text" id="initHandoverDate" placeholder="DD.MM.YYYY" dir="ltr" class="w-full px-3 py-2 border rounded-xl text-sm text-left">
         </div>
         <div class="sm:col-span-2">
-          <label class="block text-xs font-bold mb-1">تاريخ الاستلام المتوقع *</label>
-          <input type="date" id="initExpectedDate" class="w-full px-3 py-2 border rounded-xl text-sm">
+          <label id="initExpectedLabel" class="block text-xs font-bold mb-1">تاريخ الاستلام المتوقع * (يوم.شهر.سنة)</label>
+          <input type="text" id="initExpectedDate" placeholder="DD.MM.YYYY" dir="ltr" class="w-full px-3 py-2 border rounded-xl text-sm text-left">
         </div>
       </div>
     </div>
@@ -231,7 +237,7 @@
   </div>
 </div>
 
-<!-- نافذة تفاصيل الإصدار والسجل التاريخي -->
+<!-- نافذة تحديث المسار والسجل (تحديث المسار) -->
 <div id="detailsModal" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 overflow-y-auto">
   <div class="bg-white rounded-2xl max-w-3xl w-full p-6 space-y-5 my-8 max-h-[90vh] overflow-y-auto">
     <div class="flex justify-between items-start border-b pb-3">
@@ -247,17 +253,17 @@
       <h4 class="text-sm font-extrabold text-emerald-900">تحديث مسار العمل / إضافة مرحلة جديدة (أو فرعية / رجوع)</h4>
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <div>
-          <label class="block text-xs font-bold mb-1">تاريخ الاستلام الفعلي للمرحلة السابقة</label>
-          <input type="date" id="prevActualDate" class="w-full px-3 py-2 border rounded-xl text-sm bg-white">
+          <label class="block text-xs font-bold mb-1">الاستلام الفعلي للسابقة (يوم.شهر.سنة)</label>
+          <input type="text" id="prevActualDate" placeholder="DD.MM.YYYY" dir="ltr" class="w-full px-3 py-2 border rounded-xl text-sm bg-white text-left">
         </div>
         <div>
           <label class="block text-xs font-bold mb-1">المرحلة الجديدة</label>
-          <select id="nextStageName" class="w-full px-3 py-2 border rounded-xl text-sm bg-white">
+          <select id="nextStageName" onchange="toggleExpectedLabel('next')" class="w-full px-3 py-2 border rounded-xl text-sm bg-white">
             <option value="تجميع البيانات">تجميع البيانات</option>
             <option value="التنضيد">التنضيد</option>
             <option value="التنقيح">التنقيح</option>
             <option value="المراجعة النهائية">المراجعة النهائية</option>
-            <option value="التسليم للمطبعة">التسليم للمطبعة (إغلاق نهائي)</option>
+            <option value="الطباعة">الطباعة (إغلاق نهائي)</option>
           </select>
         </div>
         <div>
@@ -265,16 +271,16 @@
           <input type="number" id="nextStageSub" value="1" min="1" class="w-full px-3 py-2 border rounded-xl text-sm bg-white">
         </div>
         <div>
-          <label class="block text-xs font-bold mb-1">اسم المسؤول الجديد</label>
+          <label class="block text-xs font-bold mb-1">اسم المسؤول الجديد *</label>
           <input type="text" id="nextAssignee" autocomplete="off" placeholder="اكتب اسم المسؤول" class="w-full px-3 py-2 border rounded-xl text-sm bg-white">
         </div>
         <div>
-          <label class="block text-xs font-bold mb-1">تاريخ التسليم إليه</label>
-          <input type="date" id="nextHandoverDate" class="w-full px-3 py-2 border rounded-xl text-sm bg-white">
+          <label class="block text-xs font-bold mb-1">تاريخ التسليم إليه * (يوم.شهر.سنة)</label>
+          <input type="text" id="nextHandoverDate" placeholder="DD.MM.YYYY" dir="ltr" class="w-full px-3 py-2 border rounded-xl text-sm bg-white text-left">
         </div>
         <div>
-          <label class="block text-xs font-bold mb-1">الاستلام المتوقع</label>
-          <input type="date" id="nextExpectedDate" class="w-full px-3 py-2 border rounded-xl text-sm bg-white">
+          <label id="nextExpectedLabel" class="block text-xs font-bold mb-1">الاستلام المتوقع * (يوم.شهر.سنة)</label>
+          <input type="text" id="nextExpectedDate" placeholder="DD.MM.YYYY" dir="ltr" class="w-full px-3 py-2 border rounded-xl text-sm bg-white text-left">
         </div>
       </div>
       <div class="flex justify-end">
@@ -291,6 +297,24 @@
   </div>
 </div>
 
+<!-- نافذة سجل المجلد المنفصلة -->
+<div id="volumeLogModal" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 overflow-y-auto">
+  <div class="bg-white rounded-2xl max-w-3xl w-full p-6 space-y-4 my-8 max-h-[90vh] overflow-y-auto">
+    <div class="flex justify-between items-start border-b pb-3">
+      <div>
+        <span id="logModalVolBadge" class="text-xs bg-slate-200 text-slate-800 px-2.5 py-1 rounded-lg font-bold"></span>
+        <h3 id="logModalTitle" class="text-xl font-extrabold text-slate-900 mt-1">سجل المجلد</h3>
+        <p id="logModalYears" class="text-xs text-slate-500 mt-1"></p>
+      </div>
+      <button onclick="closeModal('volumeLogModal')" class="text-slate-400 hover:text-slate-700 text-xl font-bold">✕</button>
+    </div>
+    <div id="standaloneHistoryTimeline" class="space-y-3"></div>
+    <div class="flex justify-end pt-2">
+      <button onclick="closeModal('volumeLogModal')" class="px-4 py-2 rounded-xl bg-slate-100 text-sm font-bold">إغلاق</button>
+    </div>
+  </div>
+</div>
+
 <!-- نافذة تصحيح/تعديل سجل مرحلة -->
 <div id="editLogModal" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
   <div class="bg-white rounded-2xl max-w-md w-full p-6 space-y-4">
@@ -301,16 +325,16 @@
       <input type="text" id="editLogAssignee" autocomplete="off" class="w-full px-3 py-2 border rounded-xl text-sm">
     </div>
     <div>
-      <label class="block text-xs font-bold mb-1">تاريخ التسليم</label>
-      <input type="date" id="editLogHandover" class="w-full px-3 py-2 border rounded-xl text-sm">
+      <label class="block text-xs font-bold mb-1">تاريخ التسليم (يوم.شهر.سنة)</label>
+      <input type="text" id="editLogHandover" placeholder="DD.MM.YYYY" dir="ltr" class="w-full px-3 py-2 border rounded-xl text-sm text-left">
     </div>
     <div>
-      <label class="block text-xs font-bold mb-1">الاستلام المتوقع</label>
-      <input type="date" id="editLogExpected" class="w-full px-3 py-2 border rounded-xl text-sm">
+      <label class="block text-xs font-bold mb-1">الاستلام المتوقع (يوم.شهر.سنة)</label>
+      <input type="text" id="editLogExpected" placeholder="DD.MM.YYYY" dir="ltr" class="w-full px-3 py-2 border rounded-xl text-sm text-left">
     </div>
     <div>
       <label class="block text-xs font-bold mb-1">الاستلام الفعلي (اتركه فارغاً إذا لم يُستلم بعد)</label>
-      <input type="date" id="editLogActual" class="w-full px-3 py-2 border rounded-xl text-sm">
+      <input type="text" id="editLogActual" placeholder="DD.MM.YYYY" dir="ltr" class="w-full px-3 py-2 border rounded-xl text-sm text-left">
     </div>
     <div class="flex justify-end gap-2">
       <button onclick="closeModal('editLogModal')" class="px-4 py-2 rounded-xl bg-slate-100 text-sm font-bold">إلغاء</button>
@@ -340,6 +364,87 @@
   let volumes = [];
   let issues = [];
   let selectedIssueId = null;
+  let selectedYears = [];
+
+  // دوال تنسيق التاريخ: يوم.شهر.سنة من اليسار لليمين
+  function formatDateDisplay(dStr) {
+    if (!dStr) return '—';
+    if (/^\d{2}\.\d{2}\.\d{4}$/.test(dStr)) return dStr;
+    const parts = dStr.split('-');
+    if (parts.length === 3) return `${parts[2]}.${parts[1]}.${parts[0]}`;
+    return dStr;
+  }
+
+  function parseDateValue(dStr) {
+    if (!dStr) return null;
+    if (/^\d{2}\.\d{2}\.\d{4}$/.test(dStr)) {
+      const [dd, mm, yyyy] = dStr.split('.');
+      return new Date(Number(yyyy), Number(mm) - 1, Number(dd));
+    }
+    const d = new Date(dStr);
+    return isNaN(d.getTime()) ? null : d;
+  }
+
+  function isFinalStage(stageName) {
+    return stageName === "الطباعة" || stageName === "التسليم للمطبعة";
+  }
+
+  window.toggleExpectedLabel = (prefix) => {
+    const val = document.getElementById(`${prefix}StageName`).value;
+    const lbl = document.getElementById(`${prefix}ExpectedLabel`);
+    if (isFinalStage(val)) {
+      lbl.textContent = "تاريخ الاستلام من المطبعة (اختياري) (يوم.شهر.سنة)";
+    } else {
+      lbl.textContent = prefix === 'init' ? "تاريخ الاستلام المتوقع * (يوم.شهر.سنة)" : "الاستلام المتوقع * (يوم.شهر.سنة)";
+    }
+  };
+
+  // شبكة السنوات الهجرية 1410 - 1450
+  window.renderHijriYearGrid = () => {
+    const volId = document.getElementById('issueVolumeSelect').value;
+    const editId = document.getElementById('editIssueId').value;
+    const grid = document.getElementById('hijriYearsGrid');
+    const preview = document.getElementById('selectedYearsPreview');
+
+    const occupied = new Set();
+    if (volId) {
+      issues.filter(i => i.volumeId === volId && i.id !== editId).forEach(i => {
+        (i.years || []).forEach(y => occupied.add(String(y)));
+      });
+    }
+
+    selectedYears = selectedYears.filter(y => !occupied.has(String(y)));
+
+    let html = '';
+    for (let y = 1410; y <= 1450; y++) {
+      const yStr = String(y);
+      const isOcc = occupied.has(yStr);
+      const isSel = selectedYears.includes(yStr);
+
+      if (isOcc) {
+        html += `<button type="button" disabled title="مشغولة في إصدار آخر ضمن نفس المجلد"
+          class="py-1.5 rounded-lg text-xs font-bold bg-red-100 text-red-700 border border-red-300 cursor-not-allowed opacity-90">${yStr}</button>`;
+      } else if (isSel) {
+        html += `<button type="button" onclick="toggleHijriYear('${yStr}')"
+          class="py-1.5 rounded-lg text-xs font-bold bg-emerald-700 text-white border border-emerald-800 shadow-sm">${yStr}</button>`;
+      } else {
+        html += `<button type="button" onclick="toggleHijriYear('${yStr}')"
+          class="py-1.5 rounded-lg text-xs font-bold bg-white text-slate-700 border border-slate-300 hover:border-emerald-600">${yStr}</button>`;
+      }
+    }
+    grid.innerHTML = html;
+    preview.textContent = selectedYears.length ? `المختارة: ${selectedYears.join(' ، ')}` : 'المختارة: لا يوجد';
+  };
+
+  window.toggleHijriYear = (yStr) => {
+    if (selectedYears.includes(yStr)) {
+      selectedYears = selectedYears.filter(y => y !== yStr);
+    } else {
+      selectedYears.push(yStr);
+      selectedYears.sort((a, b) => Number(a) - Number(b));
+    }
+    renderHijriYearGrid();
+  };
 
   async function sha256(message) {
     const msgBuffer = new TextEncoder().encode(message);
@@ -409,7 +514,10 @@
       issues = snap.docs.map(d => ({ id: d.id, ...d.data() }));
       renderVolumesList();
       renderTable();
-      if (selectedIssueId) renderDetailsModal();
+      if (selectedIssueId) {
+        renderDetailsModal();
+        renderStandaloneLogModal();
+      }
     });
   }
 
@@ -422,12 +530,14 @@
   function updateVolumeDropdowns() {
     const filterSel = document.getElementById('filterVolume');
     const issueSel = document.getElementById('issueVolumeSelect');
+    const prevIssueVal = issueSel.value;
     filterSel.innerHTML = '<option value="">جميع المجلدات</option>';
     issueSel.innerHTML = '<option value="">-- اختر المجلد --</option>';
     volumes.forEach(v => {
       filterSel.innerHTML += `<option value="${v.id}">${v.name}</option>`;
       issueSel.innerHTML += `<option value="${v.id}">${v.name}</option>`;
     });
+    if (prevIssueVal) issueSel.value = prevIssueVal;
   }
 
   window.saveVolume = async () => {
@@ -501,8 +611,13 @@
     document.getElementById('editIssueId').value = "";
     document.getElementById('issueNumberInput').value = "";
     document.getElementById('issueTitleInput').value = "";
-    document.getElementById('issueYearsInput').value = "";
+    document.getElementById('initHandoverDate').value = "";
+    document.getElementById('initExpectedDate').value = "";
+    document.getElementById('initAssignee').value = "";
+    selectedYears = [];
     document.getElementById('initialStageSection').classList.remove('hidden');
+    toggleExpectedLabel('init');
+    renderHijriYearGrid();
     openModal('issueModal');
   };
 
@@ -514,8 +629,9 @@
     document.getElementById('issueVolumeSelect').value = iss.volumeId;
     document.getElementById('issueNumberInput').value = iss.number;
     document.getElementById('issueTitleInput').value = iss.title;
-    document.getElementById('issueYearsInput').value = (iss.years || []).join(', ');
+    selectedYears = (iss.years || []).map(String);
     document.getElementById('initialStageSection').classList.add('hidden');
+    renderHijriYearGrid();
     openModal('issueModal');
   };
 
@@ -524,8 +640,7 @@
     const volumeId = document.getElementById('issueVolumeSelect').value;
     const number = document.getElementById('issueNumberInput').value.trim();
     const title = document.getElementById('issueTitleInput').value.trim();
-    const yearsRaw = document.getElementById('issueYearsInput').value;
-    const years = yearsRaw.split(/[,،\s]+/).map(y => y.trim()).filter(Boolean);
+    const years = [...selectedYears];
 
     if (!volumeId || !number || !title) return alert("يرجى ملء الحقول الأساسية (المجلد، رقم الإصدار، العنوان)");
 
@@ -534,7 +649,7 @@
 
     const sameVolIssues = issues.filter(i => i.volumeId === volumeId && i.id !== editId);
     for (const y of years) {
-      const conflict = sameVolIssues.find(i => (i.years || []).includes(y));
+      const conflict = sameVolIssues.find(i => (i.years || []).map(String).includes(y));
       if (conflict) return alert(`خطأ: السنة (${y}) مسجلة مسبقاً في (${conflict.number}) ضمن نفس المجلد!`);
     }
 
@@ -546,15 +661,21 @@
       const stageName = document.getElementById('initStageName').value;
       const stageSub = document.getElementById('initStageSub').value;
       const assignee = document.getElementById('initAssignee').value.trim();
-      const handoverDate = document.getElementById('initHandoverDate').value;
-      const expectedDate = document.getElementById('initExpectedDate').value;
-      if (!assignee || !handoverDate || !expectedDate) return alert("يرجى إكمال بيانات المرحلة الحالية");
+      const handoverDate = document.getElementById('initHandoverDate').value.trim();
+      const expectedDate = document.getElementById('initExpectedDate').value.trim();
+      const isClosed = isFinalStage(stageName);
 
-      const isClosed = stageName === "التسليم للمطبعة";
-      const fullStage = isClosed ? stageName : `${stageName} ${stageSub}`;
+      if (!assignee || !handoverDate || (!isClosed && !expectedDate)) {
+        return alert("يرجى إكمال بيانات المرحلة الحالية (تاريخ الاستلام اختياري فقط في مرحلة الطباعة)");
+      }
+
+      const fullStage = isClosed ? "الطباعة" : `${stageName} ${stageSub}`;
       const logEntry = {
-        stage: fullStage, baseStage: stageName, assignee, handoverDate, expectedDate,
-        actualDate: isClosed ? handoverDate : "", addedBy: currentUser.name, timestamp: new Date().toISOString()
+        stage: fullStage, baseStage: isClosed ? "الطباعة" : stageName, assignee,
+        handoverDate: formatDateDisplay(handoverDate),
+        expectedDate: expectedDate ? formatDateDisplay(expectedDate) : "",
+        actualDate: isClosed ? formatDateDisplay(handoverDate) : "",
+        addedBy: currentUser.name, timestamp: new Date().toISOString()
       };
 
       await addDoc(collection(db, "issues"), {
@@ -569,7 +690,9 @@
   function getDelayDays(expectedDate, actualDate, isCompleted) {
     if (isCompleted || actualDate || !expectedDate) return 0;
     const today = new Date(); today.setHours(0,0,0,0);
-    const exp = new Date(expectedDate); exp.setHours(0,0,0,0);
+    const exp = parseDateValue(expectedDate);
+    if (!exp) return 0;
+    exp.setHours(0,0,0,0);
     const diff = Math.floor((today - exp) / (1000 * 60 * 60 * 24));
     return diff > 0 ? diff : 0;
   }
@@ -595,7 +718,10 @@
       else { activeCount++; if (delay > 0) delayedCount++; }
 
       if (fVol && iss.volumeId !== fVol) return;
-      if (fStg && lastLog.baseStage !== fStg) return;
+      if (fStg) {
+        const normalizedBase = lastLog.baseStage === "التسليم للمطبعة" ? "الطباعة" : lastLog.baseStage;
+        if (normalizedBase !== fStg) return;
+      }
       if (fStat === 'completed' && !isCompleted) return;
       if (fStat === 'active' && isCompleted) return;
       if (fStat === 'delayed' && (isCompleted || delay === 0)) return;
@@ -604,8 +730,9 @@
         if (!hay.includes(q)) return;
       }
 
+      const displayStage = lastLog.stage === "التسليم للمطبعة" ? "الطباعة" : lastLog.stage;
       const statusHtml = isCompleted
-        ? `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">مكتمل (مُسلّم)</span>`
+        ? `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">مكتمل (الطباعة)</span>`
         : delay > 0
           ? `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-red-100 text-red-700">متأخر (${delay} يوم)</span>`
           : `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-blue-100 text-blue-800">قيد التنفيذ</span>`;
@@ -622,13 +749,14 @@
             <div class="font-extrabold text-slate-900">${iss.number}: ${iss.title}</div>
             <div class="text-xs text-emerald-700 mt-0.5">السنوات: ${(iss.years && iss.years.length) ? iss.years.join(' ، ') : '—'}</div>
           </td>
-          <td class="p-3.5"><span class="px-2.5 py-1 bg-slate-100 rounded-lg text-xs font-bold">${lastLog.stage}</span></td>
+          <td class="p-3.5"><span class="px-2.5 py-1 bg-slate-100 rounded-lg text-xs font-bold">${displayStage}</span></td>
           <td class="p-3.5 font-semibold">${lastLog.assignee}</td>
-          <td class="p-3.5 text-xs">${lastLog.handoverDate}</td>
-          <td class="p-3.5 text-xs">${lastLog.expectedDate}</td>
+          <td class="p-3.5 text-xs" dir="ltr">${formatDateDisplay(lastLog.handoverDate)}</td>
+          <td class="p-3.5 text-xs" dir="ltr">${formatDateDisplay(lastLog.expectedDate)}</td>
           <td class="p-3.5">${statusHtml}</td>
-          <td class="p-3.5 text-center space-x-1 space-x-reverse">
-            <button onclick="openDetails('${iss.id}')" class="px-3 py-1 bg-emerald-700 text-white rounded-lg text-xs font-bold hover:bg-emerald-800">المسار والسجل</button>
+          <td class="p-3.5 text-center space-x-1 space-x-reverse whitespace-nowrap">
+            <button onclick="openDetails('${iss.id}')" class="px-3 py-1 bg-emerald-700 text-white rounded-lg text-xs font-bold hover:bg-emerald-800">تحديث المسار</button>
+            <button onclick="openVolumeLog('${iss.id}')" class="px-3 py-1 bg-slate-700 text-white rounded-lg text-xs font-bold hover:bg-slate-800">سجل المجلد</button>
             ${adminBtns}
           </td>
         </tr>`;
@@ -640,9 +768,33 @@
     document.getElementById('statCompleted').textContent = completedCount;
   };
 
+  function buildHistoryHTML(iss) {
+    return iss.logs.map((log, idx) => {
+      const displayStage = log.stage === "التسليم للمطبعة" ? "الطباعة" : log.stage;
+      const editLogBtn = currentUser.role === 'admin'
+        ? `<button onclick="openEditLog(${idx})" class="text-xs text-amber-700 underline font-bold">تصحيح بيانات المرحلة</button>`
+        : '';
+      return `
+        <div class="p-3.5 rounded-xl border ${idx === iss.logs.length - 1 ? 'border-emerald-600 bg-emerald-50/40' : 'border-slate-200 bg-white'}">
+          <div class="flex justify-between items-center">
+            <span class="font-extrabold text-emerald-900 text-sm">${idx + 1}. ${displayStage}</span>
+            ${editLogBtn}
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs text-slate-600 mt-2">
+            <div><strong>المسؤول:</strong> ${log.assignee}</div>
+            <div><strong>التسليم:</strong> <span dir="ltr">${formatDateDisplay(log.handoverDate)}</span></div>
+            <div><strong>المتوقع:</strong> <span dir="ltr">${formatDateDisplay(log.expectedDate)}</span></div>
+            <div><strong>الفعلي:</strong> <span dir="ltr">${log.actualDate ? formatDateDisplay(log.actualDate) : 'قيد العمل'}</span></div>
+          </div>
+          <div class="text-[11px] text-slate-400 mt-1.5">أُدخل بواسطة: ${log.addedBy} ${log.editedBy ? `(عُدّل بواسطة: ${log.editedBy})` : ''}</div>
+        </div>`;
+    }).join('');
+  }
+
   window.openDetails = (id) => {
     selectedIssueId = id;
     renderDetailsModal();
+    toggleExpectedLabel('next');
     openModal('detailsModal');
   };
 
@@ -661,49 +813,50 @@
       nextBox.classList.add('hidden');
     }
 
-    const timeline = document.getElementById('historyTimeline');
-    timeline.innerHTML = '';
-    iss.logs.forEach((log, idx) => {
-      const editLogBtn = currentUser.role === 'admin'
-        ? `<button onclick="openEditLog(${idx})" class="text-xs text-amber-700 underline font-bold">تصحيح بيانات المرحلة</button>`
-        : '';
-      timeline.innerHTML += `
-        <div class="p-3.5 rounded-xl border ${idx === iss.logs.length - 1 ? 'border-emerald-600 bg-emerald-50/40' : 'border-slate-200 bg-white'}">
-          <div class="flex justify-between items-center">
-            <span class="font-extrabold text-emerald-900 text-sm">${idx + 1}. ${log.stage}</span>
-            ${editLogBtn}
-          </div>
-          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs text-slate-600 mt-2">
-            <div><strong>المسؤول:</strong> ${log.assignee}</div>
-            <div><strong>التسليم:</strong> ${log.handoverDate}</div>
-            <div><strong>المتوقع:</strong> ${log.expectedDate}</div>
-            <div><strong>الفعلي:</strong> ${log.actualDate || 'قيد العمل'}</div>
-          </div>
-          <div class="text-[11px] text-slate-400 mt-1.5">أُدخل بواسطة: ${log.addedBy} ${log.editedBy ? `(عُدّل بواسطة: ${log.editedBy})` : ''}</div>
-        </div>`;
-    });
+    document.getElementById('historyTimeline').innerHTML = buildHistoryHTML(iss);
+  }
+
+  window.openVolumeLog = (id) => {
+    selectedIssueId = id;
+    renderStandaloneLogModal();
+    openModal('volumeLogModal');
+  };
+
+  function renderStandaloneLogModal() {
+    const iss = issues.find(i => i.id === selectedIssueId);
+    if (!iss) return;
+    const vol = volumes.find(v => v.id === iss.volumeId);
+    document.getElementById('logModalVolBadge').textContent = vol ? vol.name : '';
+    document.getElementById('logModalTitle').textContent = `سجل المجلد: ${iss.number} — ${iss.title}`;
+    document.getElementById('logModalYears').textContent = `السنوات المشمولة: ${(iss.years && iss.years.length) ? iss.years.join(' ، ') : 'غير محدد'}`;
+    document.getElementById('standaloneHistoryTimeline').innerHTML = buildHistoryHTML(iss);
   }
 
   window.advanceStage = async () => {
     const iss = issues.find(i => i.id === selectedIssueId);
-    const prevActual = document.getElementById('prevActualDate').value;
+    const prevActual = document.getElementById('prevActualDate').value.trim();
     const stageName = document.getElementById('nextStageName').value;
     const stageSub = document.getElementById('nextStageSub').value;
     const assignee = document.getElementById('nextAssignee').value.trim();
-    const handoverDate = document.getElementById('nextHandoverDate').value;
-    const expectedDate = document.getElementById('nextExpectedDate').value;
+    const handoverDate = document.getElementById('nextHandoverDate').value.trim();
+    const expectedDate = document.getElementById('nextExpectedDate').value.trim();
+    const isClosed = isFinalStage(stageName);
 
-    if (!assignee || !handoverDate || !expectedDate) return alert("يرجى إكمال بيانات المرحلة الجديدة");
+    if (!assignee || !handoverDate || (!isClosed && !expectedDate)) {
+      return alert("يرجى إكمال بيانات المرحلة الجديدة (تاريخ الاستلام اختياري فقط في مرحلة الطباعة)");
+    }
 
     const updatedLogs = [...iss.logs];
-    if (prevActual) updatedLogs[updatedLogs.length - 1].actualDate = prevActual;
+    if (prevActual) updatedLogs[updatedLogs.length - 1].actualDate = formatDateDisplay(prevActual);
 
-    const isClosed = stageName === "التسليم للمطبعة";
-    const fullStage = isClosed ? stageName : `${stageName} ${stageSub}`;
+    const fullStage = isClosed ? "الطباعة" : `${stageName} ${stageSub}`;
 
     updatedLogs.push({
-      stage: fullStage, baseStage: stageName, assignee, handoverDate, expectedDate,
-      actualDate: isClosed ? handoverDate : "", addedBy: currentUser.name, timestamp: new Date().toISOString()
+      stage: fullStage, baseStage: isClosed ? "الطباعة" : stageName, assignee,
+      handoverDate: formatDateDisplay(handoverDate),
+      expectedDate: expectedDate ? formatDateDisplay(expectedDate) : "",
+      actualDate: isClosed ? formatDateDisplay(handoverDate) : "",
+      addedBy: currentUser.name, timestamp: new Date().toISOString()
     });
 
     await updateDoc(doc(db, "issues", iss.id), {
@@ -713,6 +866,8 @@
 
     document.getElementById('nextAssignee').value = '';
     document.getElementById('prevActualDate').value = '';
+    document.getElementById('nextHandoverDate').value = '';
+    document.getElementById('nextExpectedDate').value = '';
   };
 
   window.openEditLog = (idx) => {
@@ -720,9 +875,9 @@
     const log = iss.logs[idx];
     document.getElementById('editLogIndex').value = idx;
     document.getElementById('editLogAssignee').value = log.assignee;
-    document.getElementById('editLogHandover').value = log.handoverDate;
-    document.getElementById('editLogExpected').value = log.expectedDate;
-    document.getElementById('editLogActual').value = log.actualDate || '';
+    document.getElementById('editLogHandover').value = formatDateDisplay(log.handoverDate);
+    document.getElementById('editLogExpected').value = log.expectedDate ? formatDateDisplay(log.expectedDate) : '';
+    document.getElementById('editLogActual').value = log.actualDate ? formatDateDisplay(log.actualDate) : '';
     openModal('editLogModal');
   };
 
@@ -733,9 +888,9 @@
     updatedLogs[idx] = {
       ...updatedLogs[idx],
       assignee: document.getElementById('editLogAssignee').value.trim(),
-      handoverDate: document.getElementById('editLogHandover').value,
-      expectedDate: document.getElementById('editLogExpected').value,
-      actualDate: document.getElementById('editLogActual').value,
+      handoverDate: formatDateDisplay(document.getElementById('editLogHandover').value.trim()),
+      expectedDate: document.getElementById('editLogExpected').value.trim() ? formatDateDisplay(document.getElementById('editLogExpected').value.trim()) : '',
+      actualDate: document.getElementById('editLogActual').value.trim() ? formatDateDisplay(document.getElementById('editLogActual').value.trim()) : '',
       editedBy: currentUser.name
     };
     await updateDoc(doc(db, "issues", iss.id), { logs: updatedLogs });
